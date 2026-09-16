@@ -161,7 +161,7 @@ function toggleTheme(){
 }
 
 let currentGroup = storageGet("group","");
-let currentDay = storageGet("day","");
+let currentDay = "";
 
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function parseDate(s){

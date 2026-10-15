@@ -282,8 +282,13 @@ main { margin-top: 18px; }
 .view-switch button {border:0; background:transparent; padding:9px 13px; border-radius:10px;}
 .view-switch button.active {background:var(--card); color:var(--accent); box-shadow:0 2px 8px var(--shadow);}
 .utility-bar {padding-top:10px; align-items:center;}
-.week-grid {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px;}
-.week-day {min-width:0; background:var(--card); border:1px solid var(--line); border-radius:18px; overflow:hidden; box-shadow:0 4px 18px var(--shadow);}
+.week-grid {display:flex; gap:10px; overflow-x:auto; overflow-y:hidden; scroll-snap-type:x mandatory; overscroll-behavior-x:contain; -webkit-overflow-scrolling:touch; scrollbar-width:none; padding:0 0 5px; touch-action:pan-x pan-y;}
+.week-grid::-webkit-scrollbar {display:none;}
+.week-mode .date-tabs, #scheduleUI.week-mode .date-tabs {display:none !important;}
+.week-mode .utility-bar {padding-bottom:7px;}
+.week-mode main {margin-top:8px;}
+.week-mode .day-title {margin-bottom:7px;}
+.week-day {flex:0 0 100%; min-width:0; scroll-snap-align:start; background:var(--card); border:1px solid var(--line); border-radius:16px; overflow:hidden; box-shadow:0 3px 12px var(--shadow);}
 .week-day-head {display:flex; justify-content:space-between; align-items:center; gap:8px; padding:13px 14px; background:var(--soft); border-bottom:1px solid var(--line);}
 .week-day-head strong {font-size:14px;}
 .week-day-head small {color:var(--muted); font-size:11px;}
@@ -295,9 +300,10 @@ main { margin-top: 18px; }
 .week-subject {font-size:12px; font-weight:650; line-height:1.35; overflow-wrap:anywhere;}
 .week-empty {color:var(--muted); font-size:12px; padding:10px; text-align:center;}
 .week-day.today .week-day-head {background:linear-gradient(120deg,var(--accent),#8174ff); color:#fff;}
+.week-day.selected {border-color:var(--accent);}
 .week-day.today .week-day-head small {color:rgba(255,255,255,.8);}
 .week-day-head button {padding:5px 8px; font-size:11px;}
-.week-nav {display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0 0 13px;}
+.week-nav {display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0 0 8px;}
 .week-nav strong {text-align:center; font-size:15px;}
 .week-nav button {white-space:nowrap;}
 @media(max-width:650px) {
@@ -305,9 +311,13 @@ main { margin-top: 18px; }
  .view-switch {flex:1;}
  .view-switch button {flex:1; padding:9px 8px;}
  .utility-bar > button {font-size:12px; padding:8px;}
- .week-grid {grid-template-columns:1fr; gap:10px;}
- .week-day-head {padding:11px 12px;}
- .week-day-body {padding:7px;}
+ .week-grid {gap:8px; margin-right:-12px; padding-right:12px;}
+ .week-day {flex-basis:calc(100% - 12px);}
+ .week-mode .day-title .eyebrow {font-size:9px;}
+ .week-mode .day-title h2 {font-size:16px;}
+ .week-mode .day-title .date {font-size:11px;}
+ .week-day-head {padding:9px 10px;}
+ .week-day-body {padding:6px; gap:6px;}
  .week-lesson {grid-template-columns:72px minmax(0,1fr);}
  .week-subject {font-size:13px;}
  .week-nav strong {font-size:12px;}
@@ -487,20 +497,20 @@ function renderWeek(){
   const total=days.reduce((sum,x)=>sum+(x.item?Object.values(x.item.lessons).filter(Boolean).length:0),0);
   const weekLabel=`${formatShortDate(monday)} – ${formatShortDate(sunday)}.${sunday.getFullYear()}`;
   return `<div class="week-nav">
-      <button onclick="shiftWeek(-1)" aria-label="Предыдущая неделя">← Назад</button>
-      <strong>Неделя ${weekLabel}</strong>
-      <button onclick="shiftWeek(1)" aria-label="Следующая неделя">Вперёд →</button>
+      <button onclick="shiftWeek(-1)" aria-label="Предыдущая неделя" title="Предыдущая неделя">‹</button>
+      <strong>${formatShortDate(monday)} – ${formatShortDate(sunday)}.${sunday.getFullYear()}<br><small>Пн — Сб</small></strong>
+      <button onclick="shiftWeek(1)" aria-label="Следующая неделя" title="Следующая неделя">›</button>
     </div>
     <div class="day-title"><div><div class="eyebrow">НЕДЕЛЬНЫЙ ОБЗОР</div><h2>Группа ${currentGroup}</h2></div><div class="date">${total} занятий за неделю</div></div>
     <div class="week-grid">${days.map(({d,iso,item})=>{
       const isToday=iso===todayIso();
-      if(!item) return `<section class="week-day ${isToday?'today':''}"><div class="week-day-head"><div><strong>${DAY_ORDER[d.getDay()===0?6:d.getDay()-1]}</strong><br><small>${formatShortDate(d)}</small></div></div><div class="week-empty">Нет данных</div></section>`;
+      if(!item) return `<section class="week-day ${isToday?'today':''} ${iso===all.find(x=>x.date===currentDay)?.iso?'selected':''}"><div class="week-day-head"><div><strong>${DAY_ORDER[d.getDay()===0?6:d.getDay()-1]}</strong><br><small>${formatShortDate(d)}</small></div></div><div class="week-empty">Нет данных</div></section>`;
       const lessons=Object.keys(TIMES).map(p=>({p,time:TIMES[p],text:item.lessons[p]||""})).filter(x=>!hideWindows||x.text);
       const content=lessons.filter(x=>x.text).length ? lessons.map(x=>`<div class="week-lesson ${!x.text?'empty':''}" onclick="setDay('${item.date}');setViewMode('day')" role="button" tabindex="0">
         <div><div class="week-time">${x.time}</div><small>${x.p} пара</small></div>
         <div class="week-subject">${x.text?esc(x.text):'Окно'}</div>
       </div>`).join("") : `<div class="week-empty">Занятий нет</div>`;
-      return `<section class="week-day ${isToday?'today':''}">
+      return `<section class="week-day ${isToday?'today':''} ${item.date===currentDay?'selected':''}">
         <div class="week-day-head"><div><strong>${item.day}</strong><br><small>${item.date}</small></div><button onclick="setDay('${item.date}');setViewMode('day')">Открыть день</button></div>
         <div class="week-day-body">${content}</div>
       </section>`;
@@ -512,8 +522,15 @@ function todayIso(){
 }
 function renderSchedule(){
   const app=document.getElementById("app");
+  document.getElementById("scheduleUI").classList.toggle("week-mode", viewMode==="week");
   updateViewButtons();
-  if(viewMode==="week"){app.innerHTML=renderWeek();return;}
+  if(viewMode==="week"){
+    app.innerHTML=renderWeek();
+    const grid=app.querySelector(".week-grid");
+    const selected=grid?.querySelector(".week-day.selected") || grid?.querySelector(".week-day.today");
+    if(grid && selected) grid.scrollLeft=selected.offsetLeft-grid.offsetLeft;
+    return;
+  }
   const item=DATA[currentGroup].find(x=>x.date===currentDay);
   if(!item){app.innerHTML="<p>Нет данных для выбранной даты.</p>";return;}
   app.innerHTML=renderDay(item);
@@ -545,7 +562,10 @@ function render(){
     document.getElementById("scheduleUI").hidden=true;
     return;
   }
-  if(!currentDay || !DATA[currentGroup].some(x=>x.date===currentDay)){
+  if(viewMode==="week"){
+    currentDay=getInitialDate(currentGroup);
+    storageSet("day",currentDay);
+  } else if(!currentDay || !DATA[currentGroup].some(x=>x.date===currentDay)){
     currentDay=getInitialDate(currentGroup);
     storageSet("day",currentDay);
   }

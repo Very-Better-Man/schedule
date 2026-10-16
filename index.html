@@ -447,12 +447,26 @@ function formatShortDate(d){
   return String(d.getDate()).padStart(2,"0")+"."+String(d.getMonth()+1).padStart(2,"0");
 }
 function shiftWeek(delta){
-  const d=parseDate(currentDay);
-  d.setDate(d.getDate()+delta*7);
-  const target=d.toLocaleDateString("ru-RU");
-  const iso=String(d.getFullYear())+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
-  const nearest=sortedDates().find(x=>x.iso>=iso) || sortedDates()[sortedDates().length-1];
-  if(nearest){currentDay=nearest.date;storageSet("day",currentDay);renderDates();renderSchedule();}
+  // Переключаемся относительно понедельника текущей недели,
+  // чтобы новая неделя всегда открывалась с понедельника.
+  const monday=mondayOf(parseDate(currentDay));
+  monday.setDate(monday.getDate()+delta*7);
+  const weekDates=sortedDates().filter(item=>{
+    const d=parseDate(item.date);
+    return d>=monday && d<new Date(monday.getFullYear(),monday.getMonth(),monday.getDate()+6);
+  });
+  const mondayItem=weekDates.find(item=>parseDate(item.date).getTime()===monday.getTime());
+  const firstAvailable=weekDates[0];
+  if(mondayItem || firstAvailable){
+    currentDay=(mondayItem || firstAvailable).date;
+  } else {
+    // Если в данных нет занятий на этой неделе, сохраняем понедельник,
+    // чтобы стрелками можно было продолжать переходить по неделям.
+    currentDay=String(monday.getDate()).padStart(2,"0")+"."+String(monday.getMonth()+1).padStart(2,"0")+"."+monday.getFullYear();
+  }
+  storageSet("day",currentDay);
+  renderDates();
+  renderSchedule();
 }
 function goToCurrentWeek(){
   currentDay=getInitialDate(currentGroup);

@@ -96,16 +96,32 @@ main { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: tou
 .muted { color: var(--muted); }
 .subject { font-size: 15.5px; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
 
+.lesson-list { display: grid; gap: 10px; }
+.lesson { display: grid; grid-template-columns: 64px 1fr; gap: 14px; align-items: center; background: linear-gradient(90deg, var(--tcs, transparent), var(--card) 55%), var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 13px 16px 13px 12px; box-shadow: 0 3px 14px var(--shadow); }
+.lesson .tm { text-align: center; padding-right: 12px; border-right: 2px solid var(--tc, var(--line)); }
+.lesson.empty { background: transparent; border-style: dashed; box-shadow: none; opacity: .55; padding: 7px 16px 7px 12px; border-radius: 14px; }
+.lesson.empty .tm { border-right-color: var(--line); }
+.lesson.empty .subject { font-size: 13px; font-weight: 600; }
+.time { font-weight: 800; color: var(--tc, var(--accent)); font-size: 16px; letter-spacing: -.02em; line-height: 1.1; }
+.time em { display: block; font-style: normal; font-weight: 600; font-size: 12px; color: var(--muted); margin-top: 3px; }
+.pair { color: var(--muted); font-size: 10.5px; margin-top: 5px; font-weight: 600; }
+.lesson.now, .week-lesson.now { box-shadow: 0 0 0 2px var(--accent), 0 8px 22px var(--shadow); }
+.now .pair:after { content: " • идёт"; color: var(--exam); font-weight: 800; }
+.next .pair:after { content: " • далее"; color: var(--accent); font-weight: 800; }
+.no-results { padding: 36px 16px; text-align: center; border: 1px dashed var(--line); border-radius: 20px; color: var(--muted); }
+.no-results span { display: block; font-size: 32px; margin-bottom: 8px; }
+.no-results strong { color: var(--text); font-size: 16px; }
+
 .week-grid { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; scrollbar-width: none; align-items: flex-start; }
 .week-grid::-webkit-scrollbar { display: none; }
 .week-day { flex: 0 0 calc(100% - 30px); min-width: 0; scroll-snap-align: start; background: var(--card); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; box-shadow: 0 3px 14px var(--shadow); }
 .week-day.selected { border-color: var(--accent); }
-.week-day-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 11px 14px; background: var(--soft); border-bottom: 1px solid var(--line); font-size: 15px; }
+.week-day-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 11px 14px; background: var(--soft); border-bottom: 1px solid var(--line); cursor: pointer; font-size: 15px; }
 .week-day-head small { color: var(--muted); font-size: 12px; }
 .week-day.today .week-day-head { background: linear-gradient(120deg, var(--accent), #8174ff); color: #fff; }
 .week-day.today .week-day-head small { color: rgba(255,255,255,.85); }
 .week-day-body { padding: 9px; display: grid; gap: 8px; }
-.week-lesson { display: grid; grid-template-columns: 56px minmax(0,1fr); gap: 11px; align-items: center; padding: 10px 11px 10px 8px; background: linear-gradient(90deg, var(--tcs, transparent), var(--card) 60%); border: 1px solid var(--line); border-radius: 14px; }
+.week-lesson { display: grid; grid-template-columns: 56px minmax(0,1fr); gap: 11px; align-items: center; padding: 10px 11px 10px 8px; background: linear-gradient(90deg, var(--tcs, transparent), var(--card) 60%); border: 1px solid var(--line); border-radius: 14px; cursor: pointer; }
 .week-lesson .tm { text-align: center; padding-right: 9px; border-right: 2px solid var(--tc, var(--line)); }
 .week-lesson.empty { opacity: .55; border-style: dashed; background: transparent; cursor: default; padding: 6px 11px 6px 8px; }
 .week-lesson.empty .tm { border-right-color: var(--line); }
@@ -118,6 +134,7 @@ main { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: tou
 @media (min-width: 900px) {
   .week-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); overflow: visible; align-items: start; }
   .week-day { flex: none; }
+  .lesson { grid-template-columns: 78px 1fr; }
 }
 
 .exam-list { display: grid; gap: 10px; }
@@ -153,6 +170,7 @@ details.past-box summary { cursor: pointer; color: var(--muted); font-weight: 70
     <div class="row"><div id="groups"></div></div>
     <div class="row">
       <div class="view-switch" role="group" aria-label="Вид расписания">
+        <button id="dayViewBtn" onclick="setViewMode('day')">День</button>
         <button id="weekViewBtn" onclick="setViewMode('week')">Неделя</button>
         <button id="examsViewBtn" onclick="setViewMode('exams')">Зачёты</button>
       </div>
@@ -160,6 +178,7 @@ details.past-box summary { cursor: pointer; color: var(--muted); font-weight: 70
       <button id="themeToggle" class="icon-btn" onclick="toggleTheme()" aria-label="Переключить тему">🌙</button>
     </div>
     <div id="exportMenu" class="export-menu" hidden>
+      <button onclick="exportICS('day')">День</button>
       <button onclick="exportICS('week')">Неделя</button>
       <button onclick="exportICS('exams')">Зачёты</button>
       <button onclick="exportICS('all')">Весь семестр</button>
@@ -369,7 +388,7 @@ function toggleTheme(){
 let currentGroup=storageGet("group","");
 let currentDay="";
 let viewMode=storageGet("viewMode","week");
-if(["week","exams"].indexOf(viewMode)<0) viewMode="week";
+if(["day","week","exams"].indexOf(viewMode)<0) viewMode="week";
 
 function sortedDates(){ return (DB[currentGroup]||[]).slice().sort((a,b)=>a.iso<b.iso?-1:a.iso>b.iso?1:0); }
 function getInitialDate(){
@@ -391,6 +410,35 @@ function bodyHTML(p){
 function timeLabel(p){ return fmt(p.start)+"–"+fmt(p.end); }
 function timeHTML(a,b){ return fmt(a)+"<em>"+fmt(b)+"</em>"; }
 function dataAttrs(p,isToday){ return isToday?` data-s="${p.start}" data-e="${p.end}"`:""; }
+
+function lessonHTML(row,isToday){
+  const p=row.p;
+  if(p.empty) return `<article class="lesson empty"><div class="tm"><div class="time" style="font-size:13px">${TIMES[row.slot].slice(0,5)}</div></div><div class="subject muted">Окно · ${row.slot} пара</div></article>`;
+  return `<article class="lesson ${TYPE_CLASS[p.type]}"${dataAttrs(p,isToday)}>
+    <div class="tm"><div class="time">${timeHTML(p.start,p.end)}</div><div class="pair">${row.slot} пара</div></div>
+    <div>${bodyHTML(p)}</div></article>`;
+}
+function offHTML(){ return `<div class="no-results"><span>🌴</span><strong>Выходной</strong><p>В этот день занятий нет.</p></div>`; }
+function fullDayHTML(fd,isToday){
+  const p=fd.p;
+  return `<article class="lesson t-event"${dataAttrs({start:fd.start,end:fd.end},isToday)}>
+    <div class="tm"><div class="time">${timeHTML(fd.start,fd.end)}</div><div class="pair">весь день</div></div>
+    <div>${bodyHTML(p)}</div></article>`;
+}
+
+/* ---- День ---- */
+function renderDay(item){
+  const d=buildDay(item), isToday=item.iso===todayIso();
+  const idx=sortedDates(), i=idx.findIndex(x=>x.date===item.date);
+  const sub=d.off?"выходной":(d.fullDay?"весь день":d.count+" зан. · "+fmt(d.first.start)+"–"+fmt(d.last.end)+(d.windows?" · окон: "+d.windows:""));
+  const nav=`<div class="nav">
+    <button onclick="shiftDay(-1)" ${i<=0?"disabled":""} aria-label="Предыдущий день">‹</button>
+    <strong>${item.day}, ${item.date.slice(0,5)}${isToday?" · сегодня":""}<small>${sub}</small></strong>
+    <button onclick="shiftDay(1)" ${i>=idx.length-1?"disabled":""} aria-label="Следующий день">›</button></div>`;
+  if(d.off) return nav+offHTML();
+  if(d.fullDay) return nav+`<div class="lesson-list">${fullDayHTML(d.fullDay,isToday)}</div>`;
+  return nav+`<div class="lesson-list">${d.rows.map(r=>lessonHTML(r,isToday)).join("")}</div>`;
+}
 
 /* ---- Неделя ---- */
 function renderWeek(){
@@ -416,10 +464,10 @@ function renderWeek(){
     else if(d.fullDay) content=`<div class="week-lesson t-event"${dataAttrs({start:d.fullDay.start,end:d.fullDay.end},isToday)}><div class="tm"><div class="time">${timeHTML(d.fullDay.start,d.fullDay.end)}</div><div class="pair">весь день</div></div><div>${bodyHTML(d.fullDay.p)}</div></div>`;
     else content=d.rows.map(r=>{
       if(r.p.empty) return `<div class="week-lesson empty"><div class="tm"><div class="time">${TIMES[r.slot].slice(0,5)}</div></div><div class="subject muted">Окно</div></div>`;
-      return `<div class="week-lesson ${TYPE_CLASS[r.p.type]}"${dataAttrs(r.p,isToday)}><div class="tm"><div class="time">${timeHTML(r.p.start,r.p.end)}</div><div class="pair">${r.slot} пара</div></div><div>${bodyHTML(r.p)}</div></div>`;
+      return `<div class="week-lesson ${TYPE_CLASS[r.p.type]}"${dataAttrs(r.p,isToday)} onclick="openDay('${item.date}')" role="button" tabindex="0"><div class="tm"><div class="time">${timeHTML(r.p.start,r.p.end)}</div><div class="pair">${r.slot} пара</div></div><div>${bodyHTML(r.p)}</div></div>`;
     }).join("");
     cols.push(`<section class="week-day ${isToday?"today":""} ${item.date===currentDay?"selected":""}">
-      <div class="week-day-head"><strong>${item.day}</strong><small>${short}${d.off||d.fullDay?"":" · "+d.count+" зан. · до "+fmt(d.last.end)}</small></div>
+      <div class="week-day-head" onclick="openDay('${item.date}')"><strong>${item.day}</strong><small>${short}</small></div>
       <div class="week-day-body">${content}</div></section>`);
   }
   const label=pad2(monday.getDate())+"."+pad2(monday.getMonth()+1)+" – "+pad2(sunday.getDate())+"."+pad2(sunday.getMonth()+1);
@@ -499,7 +547,7 @@ function updateNow(){
 /* ---- Общий рендер ---- */
 function renderSchedule(){
   const app=$("app");
-  ["week","exams"].forEach(m=>{ const b=$(m+"ViewBtn"); if(b) b.classList.toggle("active",viewMode===m); });
+  ["day","week","exams"].forEach(m=>{ const b=$(m+"ViewBtn"); if(b) b.classList.toggle("active",viewMode===m); });
   if(viewMode==="exams"){ app.innerHTML=renderExams(); app.scrollTop=0; updateNow(); return; }
   if(viewMode==="week"){
     app.innerHTML=renderWeek();
@@ -509,6 +557,10 @@ function renderSchedule(){
     updateNow();
     return;
   }
+  const item=(DB[currentGroup]||[]).find(x=>x.date===currentDay);
+  app.innerHTML=item?renderDay(item):"<p>Нет данных для выбранной даты.</p>";
+  app.scrollTop=0;
+  updateNow();
 }
 function renderPicker(){
   const box=$("pickerGroups");
@@ -534,7 +586,7 @@ function chooseGroup(g){
 }
 function setGroup(g){ chooseGroup(g); }
 function setViewMode(mode){
-  viewMode=mode==="exams"?"exams":"week";
+  viewMode=(mode==="day"||mode==="exams")?mode:"week";
   storageSet("viewMode",viewMode);
   renderSchedule();
 }
@@ -546,7 +598,11 @@ function setDay(d){
 function openDay(d){
   if(!(DB[currentGroup]||[]).some(x=>x.date===d)) return;
   currentDay=d; storageSet("day",d);
-  setViewMode("week");
+  setViewMode("day");
+}
+function shiftDay(delta){
+  const idx=sortedDates(), i=idx.findIndex(x=>x.date===currentDay), n=idx[i+delta];
+  if(n) setDay(n.date);
 }
 function shiftWeek(delta){
   const dates=sortedDates();
@@ -574,7 +630,8 @@ function toggleExport(){ const m=$("exportMenu"); m.hidden=!m.hidden; }
 function exportICS(scope){
   const dates=sortedDates();
   let items=dates, examsOnly=false;
-  if(scope==="week"){
+  if(scope==="day") items=dates.filter(x=>x.date===currentDay);
+  else if(scope==="week"){
     const mon=mondayOf(parseDate(currentDay)||new Date()), end=new Date(mon); end.setDate(end.getDate()+6);
     items=dates.filter(x=>{ const d=new Date(x.iso+"T00:00:00"); return d>=mon&&d<end; });
   } else if(scope==="exams") examsOnly=true;
